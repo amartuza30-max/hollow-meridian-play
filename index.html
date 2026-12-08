@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0c19"><title>Hollow Meridian</title>
+<style>
+:root{color-scheme:dark;font-family:Georgia,serif}*{box-sizing:border-box}body{margin:0;background:#080a15;color:#f4dbaa;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;outline:none;touch-action:none}#cover{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 49% 20%,#37324d,#090b18 67%);padding:22px;text-align:center;z-index:3}#cover[hidden]{display:none}.plate{border:1px solid #8a72614d;padding:clamp(24px,5vw,64px);max-width:600px}small{font:12px system-ui;letter-spacing:.28em}h1{margin:.4em 0 .3em;font-weight:normal;letter-spacing:.05em;font-size:clamp(42px,9vw,86px);line-height:.94}p{color:#b6afc1;line-height:1.5}button{color:#ffebbc;border:1px solid #ae9063;background:#2b2336;font:600 13px system-ui;cursor:pointer;touch-action:none}#launch{padding:13px 25px;letter-spacing:.18em}#touch{display:none;position:fixed;inset:auto 9px max(9px,env(safe-area-inset-bottom));pointer-events:none;justify-content:space-between;gap:12px;z-index:2}#touch div{display:grid;grid-template-columns:repeat(3,48px);gap:4px;align-content:end}#touch button{height:40px;pointer-events:auto;background:#1b1932d9;border-radius:6px}#touch button[data-held="1"]{background:#735c65}@media(pointer:coarse){#touch.ready{display:flex}}
+</style></head><body><canvas id="game" aria-label="Hollow Meridian"></canvas><main id="cover"><div class="plate"><small>AN ORIGINAL STARFARING ADVENTURE</small><h1>Hollow<br>Meridian</h1><p>Twelve worlds beneath an ocean of stars.<br>Take the helm of the Starling.</p><button id="launch">TAKE THE HELM</button><p id="status" role="status">Keyboard or on-screen controls. Allow time for the first download.</p></div></main>
+<div id="touch" aria-label="Touch controls"><div><button id="k-up">↑</button><button id="k-forward">Ahead</button><button id="k-act">Use</button><button id="k-left">←</button><button id="k-back">Brake</button><button id="k-right">→</button><button id="k-down">↓</button><button id="k-strafe-l">Strafe L</button><button id="k-strafe-r">Strafe R</button></div><div><button id="k-nav">Chart</button><button id="k-guide">Pilot</button><button id="k-boost">Boost</button><button id="k-hit">Strike</button><button id="k-dodge">Dodge</button><button id="k-save">Save</button></div></div>
+<script type="module">
+const $=s=>document.querySelector(s), canvas=$('#game'), cover=$('#cover'), status=$('#status'), launch=$('#launch');
+for(const b of document.querySelectorAll('#touch button')){
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.dataset.held='1';b.dataset.pressed='1'});
+ for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>b.dataset.held='0');
+}
+window.addEventListener('blur',()=>document.querySelectorAll('#touch button').forEach(b=>{b.dataset.held='0';b.dataset.pressed='0'}));
+window.addEventListener('meridian-ready',()=>{cover.hidden=true;$('#touch').classList.add('ready');canvas.focus()},{once:true});
+launch.onclick=async()=>{launch.disabled=true;status.textContent='Rigging the Starling…';canvas.tabIndex=0;try{const {default:init}=await import('./hollow_meridian.js');
+const r=await fetch('./hollow_meridian.wasm.bin');
+if(!r.ok || !r.body) throw new Error('The game download failed ('+r.status+').');
+if(!('DecompressionStream' in window)) throw new Error('Use a current version of Chrome, Edge, Firefox, or Safari.');
+const stream=r.body.pipeThrough(new DecompressionStream('gzip'));
+await init({module_or_path:new Response(stream,{headers:{'Content-Type':'application/wasm'}})})}
+catch(e){if(String(e).includes('Using exceptions for control flow'))return; status.textContent='Could not start. Try a recent browser with hardware acceleration. '+(e instanceof Error ? e.message : String(e));launch.disabled=false;}};
+</script></body></html>
